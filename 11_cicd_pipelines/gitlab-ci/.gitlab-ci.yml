@@ -1,0 +1,122 @@
+stages:
+  - lint
+  - security
+  - validate
+  - plan
+  - apply
+
+variables:
+  TF_VERSION: "1.6.0"
+  TF_ROOT: ${CI_PROJECT_DIR}
+  TF_STATE_NAME: default
+
+image:
+  name: hashicorp/terraform:${TF_VERSION}
+  entrypoint: [""]
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - ${TF_ROOT}/.terraform
+
+.terraform_init: &terraform_init
+  - cd ${TF_ROOT}
+  - terraform init
+
+lint:
+  stage: lint
+  script:
+    - terraform fmt -check -recursive
+    - apk add --no-cache curl
+    - curl -s https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+    - tflint --init
+    - tflint --recursive
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+security:
+  stage: security
+  image:
+    name: bridgecrew/checkov:latest
+    entrypoint: [""]
+  script:
+    - checkov -d ${TF_ROOT} --framework terraform --soft-fail
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  allow_failure: true
+
+validate:
+  stage: validate
+  before_script:
+    - *terraform_init
+  script:
+    - terraform validate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+plan:
+  stage: plan
+  before_script:
+    - *terraform_init
+  script:
+    - terraform plan -out=tfplan
+    - terraform show -no-color tfplan > plan.txt
+  artifacts:
+    paths:
+      - ${TF_ROOT}/tfplan
+      - ${TF_ROOT}/plan.txt
+    expire_in: 1 week
+    reports:
+      terraform: ${TF_ROOT}/plan.txt
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+apply:dev:
+  stage: apply
+  before_script:
+    - *terraform_init
+  script:
+    - terraform apply -auto-approve tfplan
+  dependencies:
+    - plan
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
+      when: manual
+  environment:
+    name: development
+    url: https://dev.example.com
+
+apply:staging:
+  stage: apply
+  before_script:
+    - *terraform_init
+  script:
+    - terraform apply -auto-approve tfplan
+  dependencies:
+    - plan
+  rules:
+    - if: $CI_COMMIT_BRANCH == "staging"
+      when: manual
+  environment:
+    name: staging
+    url: https://staging.example.com
+
+apply:production:
+  stage: apply
+  before_script:
+    - *terraform_init
+  script:
+    - terraform apply -auto-approve tfplan
+  dependencies:
+    - plan
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+  environment:
+    name: production
+    url: https://example.com
+  resource_group: production

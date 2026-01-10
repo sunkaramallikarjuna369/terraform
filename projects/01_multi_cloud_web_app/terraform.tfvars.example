@@ -1,0 +1,31 @@
+project_name = "multicloud-webapp"
+environment  = "production"
+
+aws_primary_region   = "us-east-1"
+aws_secondary_region = "us-west-2"
+
+azure_primary_location   = "eastus"
+azure_secondary_location = "westeurope"
+
+gcp_project_id       = "your-gcp-project-id"
+gcp_primary_region   = "us-central1"
+gcp_primary_zone     = "us-central1-a"
+gcp_secondary_region = "europe-west1"
+
+aws_instance_type = "t3.medium"
+azure_vm_size     = "Standard_D2s_v3"
+gcp_machine_type  = "e2-medium"
+
+min_instances     = 2
+max_instances     = 10
+desired_instances = 3
+
+aws_db_instance_class = "db.r5.large"
+azure_db_sku          = "S2"
+gcp_db_tier           = "db-custom-2-4096"
+
+db_name     = "webapp"
+db_username = "admin"
+db_password = "CHANGE_ME_SECURE_PASSWORD"
+
+domain_name = "example.com"

@@ -1,0 +1,34 @@
+project_name = "enterprise-cicd"
+environment  = "production"
+
+aws_region     = "us-east-1"
+azure_location = "eastus"
+gcp_project_id = "your-gcp-project-id"
+gcp_region     = "us-central1"
+
+github_repo   = "https://github.com/your-org/your-app"
+github_branch = "main"
+
+build_timeout = 30
+compute_type  = "BUILD_GENERAL1_MEDIUM"
+
+argocd_namespace = "argocd"
+argocd_version   = "5.51.0"
+
+environments = [
+  {
+    name      = "dev"
+    auto_sync = true
+    namespace = "dev"
+  },
+  {
+    name      = "staging"
+    auto_sync = true
+    namespace = "staging"
+  },
+  {
+    name      = "production"
+    auto_sync = false
+    namespace = "production"
+  }
+]
